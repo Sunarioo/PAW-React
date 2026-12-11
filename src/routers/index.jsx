@@ -1,16 +1,16 @@
-import { createBrowserRouter } from "react-router"
-import home from "../pages/home/home"
-import about from "../pages/about/about"
+import { createBrowserRouter, useNavigate } from "react-router"
 import PublicLayout from "../layout/PublicLayout"
+import ProtectedLayout from "../layout/ProtectedLayout"
+import { useEffect } from "react"
 
 
 const router = createBrowserRouter([
     {
         path: '/',
-        Component: PublicLayout,
-        children: [
-            {
-                index: true,
+        Component: ProtectedLayout,
+        children:[
+             {
+                path: '/home',
                 lazy: async () => {
                     const module = await import("../pages/home/home")
 
@@ -19,8 +19,24 @@ const router = createBrowserRouter([
                     }
                 }
             },
+        ]
+    },
+    {
+        path: '/',
+        Component: PublicLayout,
+        children: [
+             {
+                index: true,
+                lazy: async () => {
+                    const module = await import("../pages/login/login")
+
+                    return{
+                        Component: module.default
+                    }
+                }
+            },
             {
-                path: 'about',
+                path: '/about',
                 lazy: async () => {
                     const module = await import("../pages/about/about")
 
@@ -30,7 +46,7 @@ const router = createBrowserRouter([
                 }
             },
             {
-                path: 'register',
+                path: '/register',
                 lazy: async () => {
                     const module = await import("../pages/register/Register")
 
@@ -39,16 +55,6 @@ const router = createBrowserRouter([
                     }
                 }
             },
-            {
-                path: 'login',
-                lazy: async () => {
-                    const module = await import("../pages/login/Login")
-
-                    return{
-                        Component: module.default
-                    }
-                }
-            }
         ]
     },
     
