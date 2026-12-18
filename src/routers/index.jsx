@@ -1,18 +1,39 @@
-import { createBrowserRouter, useNavigate } from "react-router"
+import { createBrowserRouter, redirect, useNavigate } from "react-router"
 import PublicLayout from "../layout/PublicLayout"
 import ProtectedLayout from "../layout/ProtectedLayout"
 import { useEffect } from "react"
+import http from "../utils/http"
 
 
 const router = createBrowserRouter([
     {
+        id: 'root-user',
         path: '/',
+        loader: async() =>{
+            const token = localStorage.getItem('paw2-auth')
+            if(!token){
+                throw redirect('/')
+            }
+            
+            const currentUser = localStorage.getItem('paw2-user')
+
+            return{
+                token,
+                currentUser: JSON.parse(currentUser)
+            }
+        },   
         Component: ProtectedLayout,
         children:[
              {
                 path: '/home',
+                loader: async() =>{
+                    const response = await http.get('/fakultas')
+                    console.log(response.data)
+
+                    return response.data.data
+                },
                 lazy: async () => {
-                    const module = await import("../pages/home/home")
+                    const module = await import("../pages/home/Home")
 
                     return{
                         Component: module.default
