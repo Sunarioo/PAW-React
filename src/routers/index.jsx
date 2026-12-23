@@ -1,84 +1,93 @@
-import { createBrowserRouter, redirect, useNavigate } from "react-router"
+import { createBrowserRouter, redirect, useNavigate, Navigate} from "react-router"
 import PublicLayout from "../layout/PublicLayout"
 import ProtectedLayout from "../layout/ProtectedLayout"
 import { useEffect } from "react"
 import http from "../utils/http"
 
+function clearSession() {
+  localStorage.removeItem('paw2-auth')
+  localStorage.removeItem('paw2-user')
+}
 
 const router = createBrowserRouter([
-    {
-        id: 'root-user',
-        path: '/',
-        loader: async() =>{
-            const token = localStorage.getItem('paw2-auth')
-            if(!token){
-                throw redirect('/')
-            }
-            
-            const currentUser = localStorage.getItem('paw2-user')
-
-            return{
-                token,
-                currentUser: JSON.parse(currentUser)
-            }
-        },   
-        Component: ProtectedLayout,
-        children:[
-             {
-                path: '/home',
-                loader: async() =>{
-                    const response = await http.get('/fakultas')
-                    console.log(response.data)
-
-                    return response.data.data
-                },
-                lazy: async () => {
-                    const module = await import("../pages/home/Home")
-
-                    return{
-                        Component: module.default
-                    }
-                }
-            },
-        ]
+  {
+    id: 'root-user',
+    path: '/',
+    loader: async () => {
+      const token = localStorage.getItem('paw2-auth')
+      if (!token) {
+        throw redirect('/')
+      }
+      const storedUser = localStorage.getItem('paw2-user')
+      let currentUser = null
+      try {
+        currentUser = storedUser ? JSON.parse(storedUser) : null
+      } catch {
+        clearSession()
+        throw redirect('/')
+      }
+      return { token, currentUser }
     },
-    {
-        path: '/',
-        Component: PublicLayout,
-        children: [
-             {
-                index: true,
-                lazy: async () => {
-                    const module = await import("../pages/login/login")
-
-                    return{
-                        Component: module.default
-                    }
-                }
-            },
-            {
-                path: '/about',
-                lazy: async () => {
-                    const module = await import("../pages/about/about")
-
-                    return{
-                        Component: module.default
-                    }
-                }
-            },
-            {
-                path: '/register',
-                lazy: async () => {
-                    const module = await import("../pages/register/Register")
-
-                    return{
-                        Component: module.default
-                    }
-                }
-            },
-        ]
-    },
-    
+    Component: ProtectedLayout,
+    children: [
+      {
+        path: '/home',
+        loader: async () => {
+          if (!localStorage.getItem('paw2-auth')) {
+            throw redirect('/')
+          }
+          try {
+            const response = await http.get('/fakultas')
+            const data = response.data.data
+            if (!Array.isArray(data?.items)) {
+              throw new Error('Format response fakultas harus memiliki data.items berupa array.')
+            }
+            return data
+          } catch (error) {
+            if (error.response?.status === 401) {
+              clearSession()
+              throw redirect('/')
+            }
+            throw error
+          }
+        },
+        lazy: async () => {
+          const module = await import('../pages/home/Home')
+          return { Component: module.default }
+        },
+      },
+    ],
+  },
+   {
+    path: '/',
+    Component: PublicLayout,
+    children: [
+      {
+        index: true,
+        lazy: async () => {
+          const module = await import('../pages/login/Login')
+          return { Component: module.default }
+        },
+      },
+      {
+        path: '/login',
+        element: <Navigate to="/" replace />,
+      },
+      {
+        path: '/about',
+        lazy: async () => {
+          const module = await import('../pages/about/About')
+          return { Component: module.default }
+        },
+      },
+      {
+        path: '/register',
+        lazy: async () => {
+          const module = await import('../pages/register/Register')
+          return { Component: module.default }
+        },
+      },
+    ],
+  },
 ])
-
 export default router

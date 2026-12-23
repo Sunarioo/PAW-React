@@ -1,7 +1,7 @@
 import React from 'react'
 import { NavLink } from 'react-router'
 
-const about = () => {
+const About = () => {
   return (
     <div>
         <h1>about</h1>
@@ -11,4 +11,4 @@ const about = () => {
   )
 }
 
-export default about
+export default About
